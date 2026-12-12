@@ -906,6 +906,72 @@
         margin-block-end: 0;
       }
 
+      .qa-list {
+        display: grid;
+        gap: 0.6rem;
+      }
+
+      .qa {
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: var(--surface-2);
+      }
+
+      .qa > summary {
+        padding: 0.6rem 0.8rem;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .qa[open] > summary {
+        color: var(--brand-dark);
+        border-block-end: 1px solid var(--line);
+      }
+
+      .qa-body {
+        padding: 0.7rem 0.85rem 0.85rem;
+      }
+
+      .qa-body > :first-child {
+        margin-block-start: 0;
+      }
+
+      .qa-body > :last-child {
+        margin-block-end: 0;
+      }
+
+      .qa-n {
+        display: inline-block;
+        min-inline-size: 2.2rem;
+        color: var(--brand);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .verdict {
+        display: inline-block;
+        margin-inline-start: 0.45rem;
+        padding: 0.1rem 0.45rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        vertical-align: middle;
+      }
+
+      .verdict.ok {
+        color: var(--green);
+        background: var(--green-wash);
+      }
+
+      .verdict.half {
+        color: var(--orange);
+        background: var(--orange-wash);
+      }
+
+      .verdict.bad {
+        color: var(--red);
+        background: var(--red-wash);
+      }
+
       .tag-row {
         display: flex;
         flex-wrap: wrap;
@@ -1979,16 +2045,108 @@ session.setActiveToolsByName(["query_sales", "create_ticket"]);</code></pre>
           <details class="exercise">
             <summary>验收清单 · AI 写完一个工具，你要能回答这 7 个问题</summary>
             <div class="exercise-body">
-              <ol>
-                <li>模型凭什么知道该用它？（description、schema，是否进入默认提示词）</li>
-                <li>模型能传进来的最坏参数是什么？schema 挡得住吗？</li>
-                <li>越权数据在 execute 的哪一行被挡住？</li>
-                <li>返回给模型的文本有多大？上限在哪？</li>
-                <li>失败是 <code>isError</code> 还是异常？Agent 下一轮会怎么处理？</li>
-                <li>取消信号检查了吗？能并发执行吗？</li>
-                <li>它对哪些用户、在哪个阶段可见？靠哪个开关控制？</li>
-              </ol>
+              <p>以 <code>src/tools/query-sales.ts</code> 为样本，逐题点开看答案。标注的是“这个工具当前的真实情况”，不是“理想情况”。所有机制结论都按 1.6.1 的源码核对过。</p>
+              <div class="qa-list">
+                <details class="qa">
+                  <summary><span class="qa-n">Q1</span>模型凭什么知道该用它？<span class="verdict half">半对</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>模型看到的是一张单独的“工具菜单”，走请求的 <code>tools</code> 字段，不是系统提示词里的一句话。</p>
+                    <p><strong>机制：</strong>工具定义先以 <code>toolsAdded</code> 的形式挂在 transcript 的 system 消息上（注意拼写是 Added）；每次请求前 <code>declareToolChanges</code> 算出差异，补一条 system 消息；各家 provider 再把它投影成请求的 <code>tools</code>。真正的 name / description / parameters 都在菜单里，<code>label</code> 只给 UI 看。</p>
+                    <p><code>promptSnippet</code> / <code>promptGuidelines</code> 只进<strong>默认</strong>提示词的 tools / rules 段，而且 snippet 只列名字；一旦用了 <code>customPrompt</code>，这两段根本不生成，菜单照发。</p>
+                    <p><strong>源码：</strong><code>pi-ai/dist/utils/transcript.js:6-17</code>（<code>createInitialSystemMessage</code>）、<code>:41-51</code>（<code>getCurrentTools</code>）、<code>:106-113</code>（<code>toToolDeclaration</code>）；<code>pi-agent-core/dist/agent-loop.js:224-250</code>（<code>declareToolChanges</code>）；<code>core/system-prompt.js:78-95</code>。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q2</span>最坏参数是什么？schema 挡得住吗？<span class="verdict bad">没验证</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>格式校验只能挡住“缺参数、数字太小”，挡不住“数字太大、字段乱塞、字符串巨长”。</p>
+                    <p>Pi 在调用 <code>execute</code> 之前做一次 JSON Schema 校验，且开了 <code>coerce: true</code>（会把 <code>"3"</code> 变成 <code>3</code>、<code>123</code> 变成 <code>"123"</code>）。对这个工具实测：</p>
+                    <div class="table-wrap">
+                      <table>
+                        <caption>1.6.1 校验器实测（coerce: true）</caption>
+                        <thead><tr><th scope="col">模型传入</th><th scope="col">结果</th></tr></thead>
+                        <tbody>
+                          <tr><th scope="row"><code>maxRows: 0</code> / <code>-3</code></th><td>校验失败，<code>execute</code> 不执行，模型收到 <code>expected &gt;= 1</code></td></tr>
+                          <tr><th scope="row"><code>maxRows: 1e300</code></th><td><strong>通过</strong>（schema 没写 <code>maximum</code>），靠 execute 里 <code>Math.min(..., 20)</code> 兜住</td></tr>
+                          <tr><th scope="row"><code>maxRows: "3"</code></th><td>被强转成数字 <code>3</code></td></tr>
+                          <tr><th scope="row"><code>maxRows: 3.7</code></th><td>通过，<strong>不取整</strong></td></tr>
+                          <tr><th scope="row"><code>region: 123</code></th><td>被强转成 <code>"123"</code>，通过</td></tr>
+                          <tr><th scope="row"><code>region: null</code></th><td>被强转成字符串 <code>"null"</code>，通过（只是查不到数据）</td></tr>
+                          <tr><th scope="row">多塞一个 <code>evil</code> 字段</th><td>通过（没写 <code>additionalProperties</code>）</td></tr>
+                          <tr><th scope="row">缺 <code>region</code></th><td>校验失败</td></tr>
+                          <tr><th scope="row">参数 JSON 本身损坏</th><td><code>argumentsError</code> 直接报错，<code>execute</code> 不执行</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p><strong>源码：</strong><code>pi-ai/dist/utils/validation.js:49-61</code>（<code>validateToolArguments</code>）；调用点在 <code>agent-loop.js:498</code>，失败在 <code>:532-538</code> 变成 <code>isError</code> 结果。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q3</span>越权数据在 execute 的哪一行被挡住？<span class="verdict bad">本题没有这道防线</span></summary>
+                  <div class="qa-body">
+                    <p><strong>先解释“越权数据”：</strong>用户 A 通过参数或模型编造，拿到了用户 B 的数据。</p>
+                    <p><strong>大白话：</strong>这个工具压根不知道“你是谁”。schema 只暴露 <code>region</code>，数据里也没有 owner 字段，<code>filter</code> 只按地区过滤——任何会话都能查任何地区。所以正确答案是：<strong>没有这一行，这是缺陷</strong>。</p>
+                    <p><strong>正确写法在</strong> <code>src/tools/create-ticket.ts</code>：第 12 行 <code>createTicketToolFor(userId)</code> 把身份放进工厂闭包；第 24 行把闭包里的 <code>userId</code> 写进记录（模型改不了）；行级读隔离在第 9 行 <code>t.userId === userId</code>。生产篇的 <code>createTicketToolFor(userId)</code>（<code>ziliao/production.html</code> 的会话装配）也是同一套路。</p>
+                    <p><strong>不变量：</strong>身份永远从闭包 / 认证上下文来，<strong>绝不从 <code>params</code> 来</strong>；schema 只能限制形状，挡不住越权。要给这个查询工具补隔离，就改成 <code>createQuerySalesToolFor(userId)</code>，在 <code>filter</code> 里加 <code>row.ownerId === userId</code>。</p>
+                    <p><strong>源码：</strong><code>src/tools/query-sales.ts:35-37</code>（只有地区过滤）、<code>src/tools/create-ticket.ts:12,24</code>。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q4</span>返回给模型的文本有多大？上限在哪？<span class="verdict half">半对</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>框架不管你返回多少，原样塞给模型。现在是 3 条数据看着没事，纯属运气。</p>
+                    <p><strong>机制：</strong><code>createToolResultMessage</code> 原样把 <code>content</code> 放进 transcript，provider 原样发出去，<strong>自定义工具没有任何字节 / 行数上限</strong>。真正的上限是模型上下文窗口和请求体大小（超了 provider 报错，或触发压缩）。</p>
+                    <p>内置工具是自己截的：<code>read</code> / <code>bash</code> 等默认截到 <strong>2000 行 / 50KB</strong>（<code>core/tools/truncate.js:10-11</code>）。生产里应该在 execute 内部自己 <code>slice</code>、裁字段、分页。</p>
+                    <p><strong>源码：</strong><code>pi-agent-core/dist/agent-loop.js:656-670</code>（<code>createToolResultMessage</code>）。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q5</span>失败是 <code>isError</code> 还是异常？<span class="verdict bad">答错</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>两种最后都长一个样——模型看到一段错误文字，会话不停。区别是：抛异常，你自己的 <code>details</code> 会丢；主动返回 <code>isError: true</code>，<code>details</code> 还在。</p>
+                    <p><strong>机制：</strong>抛异常会被 <code>executePreparedToolCall</code> 的 catch 接住，把 <code>error.message</code> 变成 <code>content</code> 文本并置 <code>isError: true</code>，<code>details</code> 换成 <code>{}</code>、<code>structuredContent</code> 丢掉。主动 <code>return { isError: true }</code> 则保留 <code>details</code> / <code>structuredContent</code>。</p>
+                    <p>结果照常进 context，循环继续，模型下一轮自己决定重试还是换路。<code>isError</code> 在 Anthropic 上会作为 <code>is_error: true</code> 发出去，OpenAI 兼容协议没有这个标志，模型只看到文本。想让整批停下，唯一开关是结果里的 <code>terminate: true</code>，且一批里<strong>所有</strong>结果都为 true 才生效。“查无数据”不是错误，别标红。</p>
+                    <p><strong>源码：</strong><code>agent-loop.js:568-597</code>（catch 与 <code>isError</code>）、<code>:640-645</code>（<code>createErrorToolResult</code>）、<code>:462-464</code>（<code>terminate</code> 规则）；<code>pi-ai/dist/api/anthropic-messages.js:1134-1141</code>；<code>pi-agent-core/dist/types.d.ts:382-392</code>。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q6</span>取消信号检查了吗？能并发执行吗？<span class="verdict half">半对</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>同时跑：默认就能。取消：只有“还没开始跑”时能拦住；跑起来以后得你自己看信号，框架杀不掉你。</p>
+                    <p><strong>并发：</strong>默认 <code>parallel</code>（<code>pi-agent-core/dist/agent.js:147</code>）。同一条 assistant 消息里的多个 tool call 先逐个校验 / 过 <code>beforeToolCall</code>，再用 <code>Promise.all</code> 并发执行（<code>agent-loop.js:414-450</code>）。例外：配置为 <code>sequential</code>，或<strong>任一</strong>工具声明 <code>executionMode: "sequential"</code>，整批退化串行。并发意味着你的 execute 要可重入：内存数组 push 没问题，写文件 / 写库要自己加锁或事务。</p>
+                    <p><strong>取消：</strong><code>signal</code> 确实传进 execute，但 abort <strong>只在开始执行前</strong>被 Pi 拦（<code>agent-loop.js:481</code>、并行分支 <code>:435</code>）。这版只在入口查了一次（<code>query-sales.ts:26</code>），对这个瞬时工具够用；慢工具得每轮查 <code>signal?.aborted</code>，或把 signal 传给 fetch。</p>
+                    <p><strong>源码：</strong><code>pi-agent-core/dist/types.d.ts:530-537</code>（<code>executionMode</code>）。</p>
+                  </div>
+                </details>
+
+                <details class="qa">
+                  <summary><span class="qa-n">Q7</span>对哪些用户、在哪个阶段可见？<span class="verdict ok">基本对，少两层</span></summary>
+                  <div class="qa-body">
+                    <p><strong>大白话：</strong>“谁能看见”分阶段：先注册进工具箱，再放行给模型，聊到一半能换一套，每次请求前还能再改，单次调用还能拦。但“哪个用户能看见哪个工具”，框架没有用户概念——只能一人一个会话、一人一套工具。</p>
+                    <div class="table-wrap">
+                      <table>
+                        <caption>工具可见性的五层（1.6.1）</caption>
+                        <thead><tr><th scope="col">阶段</th><th scope="col">开关</th><th scope="col">源码锚点</th></tr></thead>
+                        <tbody>
+                          <tr><th scope="row">注册</th><td><code>customTools</code>（进 registry）</td><td><code>agent-session.js:1173</code> 起</td></tr>
+                          <tr><th scope="row">激活 / 声明</th><td><code>tools</code> 允许清单、<code>excludeTools</code>、<code>noTools</code>、<code>defaultActive</code>、<code>exposure</code></td><td><code>agent-session.js:1217-1250</code>、<code>types.d.ts:420</code></td></tr>
+                          <tr><th scope="row">运行时</th><td><code>session.setActiveToolsByName()</code> / 扩展 <code>ctx.setActiveTools()</code></td><td><code>agent-session.js:1182-1199</code></td></tr>
+                          <tr><th scope="row">每次请求</th><td><code>prepareLoadout(loadout)</code> 改描述或隐藏声明</td><td><code>agent-session.js:1257-1269</code>、<code>:1416-1435</code></td></tr>
+                          <tr><th scope="row">单次调用</th><td><code>tool_call</code> 钩子返回 <code>block: true</code></td><td><code>agent-loop.js:499-523</code></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p><strong>用户维度：</strong>隔离单位是 session。给不同用户不同工具集 / 不同数据范围，靠“每人一个 session + 每人一份工具实例”（<code>ziliao/production.html</code> 的 <code>createTicketToolFor(userId)</code>），不是靠同一个 session 里切开关。切开关只改“模型看得见什么”，数据归谁永远在 Q3 那行 filter 里。</p>
+                  </div>
+                </details>
+              </div>
               <p><strong>检查点：</strong>第 1、3、7 题答不上来，说明你只拿到了“实现”，没拿到“契约”——这种代码不要直接合进你的 Agent。</p>
+              <p><strong>一句话总结：</strong>这 7 题问的不是“代码跑没跑通”，而是“这只手伸出去会伤到谁”。答对“怎么装、怎么并发”只是及格；答不清“菜单怎么发、参数背后的真上限、谁的数据归谁”，就不要上线。</p>
             </div>
           </details>
 

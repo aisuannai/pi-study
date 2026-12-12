@@ -28,6 +28,7 @@ import {
   DefaultResourceLoader,
   SessionManager,
   SettingsManager,
+  type InlineExtension,
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import {
@@ -141,7 +142,7 @@ export const users: User[] = [
   }),
 ]
 
-export async function createUserSpace(user: User) {
+export async function createUserSpace(user: User, extensions: InlineExtension[] = []) {
   const workspace = user.workspace // 用户的 cwd
   const agentDir = user.agent_dir  // 用户的 agentDir
   const sessions = user.sessions_dir //用户的会话空间
@@ -154,6 +155,8 @@ export async function createUserSpace(user: User) {
     agentDir,      //配置空间
     settingsManager: SettingsManager.inMemory(),
     noExtensions: true, //关闭插件
+    // 内存里的扩展工厂不受 noExtensions 影响：noExtensions 只关“从磁盘发现扩展”
+    extensionFactories: extensions,
     noSkills: true,     //关闭skills
     noContextFiles: true, //关闭自动加载AGENTS.md(不关会把pi的AGENTS给加载进来)
     systemPrompt: ['回答问题时要实事求是，不要编造答案',user.user_prompt].join('\n'), //自定义系统提示词
@@ -175,6 +178,6 @@ export async function createUserSpace(user: User) {
             workspace, 
             loader, 
             //创建user的session空间,create()每次都创建新的会话; continueRecent() 是从最新的一次开始
-            sessionManager: SessionManager.continueRecent(workspace, sessions) 
+            sessionManager: SessionManager.create(workspace, sessions) //SessionManager.continueRecent(workspace, sessions) 
          };
 }
