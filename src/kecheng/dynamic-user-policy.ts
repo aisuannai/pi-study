@@ -1,15 +1,18 @@
 /**
- * 第 07 课练习 2 · 入口改写 + 上下文注入（对应练习 1、2）
+ * 第 07 课练习 2 · 入口改写 + 上下文注入 + 按角色改 system（对应练习 1、2）
  *
  * 相对 dynamic-user-tool.ts，只多三件事：
- *   1. 引入 createInspectionPolicy，并把“当前用户身份”用闭包喂给它
+ *   1. 引入 createInspectionPolicy，并把“当前用户身份”用闭包喂给它（角色传函数，可切换）
  *   2. createUserSpace 第二个参数传入扩展
- *   3. 多三个命令：/policy（策略统计）、/state（会话里到底存了什么）、/报告（触发 input 改写）
+ *   3. 多五个命令：/policy（策略统计）、/state（会话里存了什么）、/system（本次请求真正用的 system）、
+ *      /role（切换角色）、/报告（触发 input 改写）
  *
- * 三个可复现实验：
+ * 五个可复现实验：
  *   A. 输入 /报告 task_1        → input 钩子把它改写成完整指令；观察 [输入] 那行打印的是改写后的文本
  *   B. 同一轮里多次工具调用      → context 钩子每次请求都追加提醒，但 /state 里查不到这些提醒
- *   C. /state                  → 证明“提醒只影响本次请求，不进入会话历史”
+ *   C. /system                 → 看到本次请求的 system 里已经贴了“当前角色”规则；再看 /state，历史里没有
+ *   D. 换个用户（如 lisi=管理员）→ 同一套代码，system 里的角色规则自动换成管理员版
+ *   E. 同一会话里 /role 审核员   → 下一请求规则立刻变；/state 历史一字未动（工具集不随角色变，见下方说明）
  */
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -17,7 +20,7 @@ import {
   users,
   createUserSpace,
 } from "../common/common.ts";
-import { createInspectionPolicy, policyStats } from "../tools/inspection-policy.ts";
+import { createInspectionPolicy, policyStats, policyDebug, policyRoleNames } from "../tools/inspection-policy.ts";
 
 import {
   createAgentSession,
@@ -83,10 +86,22 @@ try {
   }
   console.log(`用户${user.user_name} 选择了${user.model_name}模型`);
 
-  // 身份在扩展构造时就被闭包固定，属于“这个用户的策略”
+  // 登录时先按用户自带角色起跑；后面 /role 可以改这个变量
+  let currentRole = user.role.role_name;
+
+  // 为什么 /role 能生效：这里传的是**函数**，不是字符串。
+  //   函数 = “怎么取”：每次被调用才去看 currentRole 的当前值（闭包捕获的是变量，不是值）；
+  //   字符串 = “取到了什么”：赋值那一刻就定死，之后再改变量，扩展手里还是老角色。
+  // 对比：
+  //   role: () => currentRole    ✅ 每次请求现取 → /role 一切换，下一请求就变
+  //   role_name: currentRole     ❌ 快照 → 后面怎么改变量都没用
+  //   别写成 role: (() => currentRole)()，多一对括号就立刻求值成字符串。
+  // 时机：扩展工厂只在 loader.reload() 时跑一次，钩子里保留的是这个函数本身；
+  // 所以这是“拉”（每次干活前问一句），不是“推”（没有订阅、没有通知）。
+  // 为什么不用模块级全局变量：多用户/多会话会互相串，测试也没法给不同 runner 喂不同角色。
   const policy = createInspectionPolicy({
     user_name: user.user_name,
-    role_name: user.role.role_name,
+    role: () => currentRole,
   });
   const space = await createUserSpace(user, [policy]);
 
@@ -96,6 +111,8 @@ try {
     resourceLoader: space.loader,
     cwd: space.workspace,
     sessionManager: space.sessionManager,
+    // 注意：工具集是登录用户定的，/role 只改“规则文本”，不会真的收工具。
+    // 要连工具一起切，得用 pi.setActiveTools() 或重建会话。
     customTools: user.role.tools,
     tools: user.role.tools.map((item) => item.name),
   });
@@ -134,12 +151,15 @@ try {
       [
         "\n开始对话：",
         "  /报告 task_1  触发 input 改写（不带 id 也行，看提示逻辑）",
-        "  /policy       看策略统计（改写次数、请求次数、注入次数）",
-        "  /state        看会话历史里到底存了什么（提醒不该出现在这里）",
+        "  /role 审核员   切换角色（只改规则，下一请求生效，历史不动）",
+        "  /system       看本次请求真正发给模型的 system（含角色规则）",
+        "  /state        看会话历史里到底存了什么（提醒和角色便签都不该在这里）",
+        "  /policy       看策略统计（改写、请求、注入、system 改写次数）",
         "  /tools        查看当前角色的工具",
         "  /quit         退出",
         "",
-        "先试：/报告 task_1   然后 /state   对比“模型看到的”和“会话里存的”。",
+        "先试：/报告 task_1   然后 /system   再 /state   对比“模型看到的”和“会话里存的”。",
+        "再试：/role 审核员   然后 /system   → 规则变了，历史没变。",
       ].join("\n"),
     );
 
@@ -157,17 +177,54 @@ try {
         continue;
       }
 
-      if (human_input === "/policy") {
+      if (human_input === "/role" || human_input.startsWith("/role ")) {
+        const target = human_input.slice("/role".length).trim();
+        if (!target) {
+          console.log(`当前角色：${currentRole}；可切换：${policyRoleNames.join("、")}`);
+          continue;
+        }
+        if (!policyRoleNames.includes(target)) {
+          console.log(`不支持的角色：${target}；可选：${policyRoleNames.join("、")}`);
+          continue;
+        }
+        currentRole = target;
         console.log(
-          `策略统计：input 改写 ${policyStats.rewritten} 次；模型请求 ${policyStats.contextCalls} 次；上下文注入 ${policyStats.injected} 次`,
+          `已切到「${target}」。规则下一请求生效（/system 看得到），历史不动（/state 看得到）；工具集仍按登录用户。`,
         );
         continue;
       }
 
+      if (human_input === "/policy") {
+        console.log(
+          `当前角色：${currentRole}；input 改写 ${policyStats.rewritten} 次；模型请求 ${policyStats.contextCalls} 次；上下文注入 ${policyStats.injected} 次；system 改写 ${policyStats.systemRewrites} 次`,
+        );
+        continue;
+      }
+
+      if (human_input === "/system") {
+        // 大白话：/system 看的是“这次开会真正发下去的那张纸”，不是纪要。
+        // 注意它是“改写后”的版本；关掉钩子或换角色，下一次请求就会变。
+        if (!policyDebug.lastSystemText) {
+          console.log("还没有发过请求：先随便问一句，再看这里。");
+          continue;
+        }
+        const hasRoleRule = policyDebug.lastSystemText.includes("【当前角色：");
+        console.log(
+          `本次请求的 system（${policyDebug.lastRequestAt}，共 ${policyDebug.lastSystemText.length} 字，含角色规则：${hasRoleRule ? "是" : "否"}）：`,
+        );
+        console.log(policyDebug.lastSystemText);
+        continue;
+      }
+
       if (human_input === "/state") {
+        // 大白话：/state 翻的是“会议纪要”；提醒和角色便签都写在“会前那张纸”上，当然查不到。
+        // 这正是临时注入的好处：模型看到的是今天的最新情况，纪要里也不会留下会过期的假话。
         const messages = session.messages;
         const injected = messages.filter((message) => messageText(message).includes("【本轮提醒】"));
-        console.log(`会话历史：${messages.length} 条消息；其中含“本轮提醒”的 ${injected.length} 条（期望为 0）`);
+        const roleNote = messages.filter((message) => messageText(message).includes("【当前角色："));
+        console.log(
+          `会话历史：${messages.length} 条消息；含“本轮提醒”的 ${injected.length} 条、含“当前角色”的 ${roleNote.length} 条（期望都是 0）`,
+        );
         for (const message of messages.slice(-3)) {
           const text = messageText(message).replace(/\s+/g, " ").slice(0, 60);
           console.log(`  - ${message.role}：${text}${text.length >= 60 ? "…" : ""}`);
