@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多用户 Agent · 第 08 课 Web 版</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --brand: #4e54c8;
+      --brand-soft: #eef0ff;
+      --ok: #0f766e;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    .hidden { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+      background: #f7f7fb;
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    header {
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 17px; }
+    header .sub { color: var(--muted); font-size: 12px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, textarea {
+      font: inherit;
+      border-radius: 8px;
+    }
+    select {
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    button {
+      padding: 8px 14px;
+      border: 0;
+      color: #fff;
+      background: var(--brand);
+      cursor: pointer;
+    }
+    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 13px;
+    }
+    .badge.hidden { display: none; }
+    main {
+      flex: 1;
+      width: min(920px, 100%);
+      margin: 0 auto;
+      padding: 16px 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hint {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .hint code { color: var(--ink); }
+    #messages {
+      flex: 1;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 4px 2px 12px;
+      overflow-y: auto;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--brand);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.error { color: var(--bad); }
+    .tools {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tool-chip {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: var(--muted);
+    }
+    .tool-chip.bad { color: var(--bad); }
+    footer {
+      width: min(920px, 100%);
+      margin: 0 auto;
+      padding: 12px 20px 18px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      min-height: 46px;
+      max-height: 160px;
+      resize: vertical;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    #status { color: var(--muted); font-size: 12px; padding: 0 20px 8px; width: min(920px, 100%); margin: 0 auto; }
+    #status.bad { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>多用户 Agent · 第 08 课 Web 版</h1>
+      <div class="sub">先认证，再按 userId 路由到各自的 session</div>
+    </div>
+    <div class="controls">
+      <select id="user-select" aria-label="选择登录用户"></select>
+      <button id="login-btn" type="button">登录</button>
+      <span id="user-badge" class="badge hidden"></span>
+      <button id="logout-btn" class="secondary hidden" type="button">退出</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hint">
+      同一个用户连续提问会复用同一个会话（有记忆）；不同用户各用各的会话、目录和角色工具。
+      可以开两个标签页分别登录「张三」和「李四」测试隔离。登录仅为本地演示，没有密码校验。
+    </div>
+    <div id="messages" aria-live="polite">
+      <div class="msg assistant">请选择用户并登录，然后开始聊天。</div>
+    </div>
+  </main>
+
+  <div id="status"></div>
+
+  <footer>
+    <textarea id="input" rows="1" placeholder="登录后输入消息，Enter 发送，Shift+Enter 换行" disabled></textarea>
+    <button id="send-btn" type="button" disabled>发送</button>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "dynamic-user-web-auth";
+    const messagesEl = document.getElementById("messages");
+    const userSelect = document.getElementById("user-select");
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userBadge = document.getElementById("user-badge");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+    const statusEl = document.getElementById("status");
+
+    /** @type {{ token: string, user_code: string, user_name: string, role_name: string } | null} */
+    let auth = loadAuth();
+    let busy = false;
+
+    function loadAuth() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function setStatus(text, bad = false) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("bad", bad);
+    }
+
+    function applyAuthState() {
+      const loggedIn = Boolean(auth);
+      if (loggedIn) {
+        userBadge.textContent = `${auth.user_name}（${auth.role_name}）· ${auth.user_code}`;
+        userBadge.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        loginBtn.classList.add("hidden");
+        userSelect.classList.add("hidden");
+        inputEl.disabled = false;
+        sendBtn.disabled = busy;
+      } else {
+        userBadge.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        loginBtn.classList.remove("hidden");
+        userSelect.classList.remove("hidden");
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+      }
+    }
+
+    async function loadUsers() {
+      const res = await fetch("/users");
+      if (!res.ok) throw new Error("加载用户失败");
+      const list = await res.json();
+      userSelect.innerHTML = "";
+      for (const user of list) {
+        const option = document.createElement("option");
+        option.value = user.user_code;
+        option.textContent = `${user.user_name}（${user.role_name} / ${user.user_code}）`;
+        userSelect.appendChild(option);
+      }
+    }
+
+    function appendMessage(role, text) {
+      const el = document.createElement("div");
+      el.className = `msg ${role}`;
+      el.textContent = text;
+      messagesEl.appendChild(el);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return el;
+    }
+
+    async function login() {
+      const userCode = userSelect.value;
+      if (!userCode) return;
+      loginBtn.disabled = true;
+      try {
+        const res = await fetch("/login", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ user_code: userCode }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "登录失败");
+        auth = {
+          token: data.token,
+          user_code: data.user_code,
+          user_name: data.user_name,
+          role_name: data.role_name,
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(auth));
+        setStatus(`已登录 ${auth.user_name}，角色工具：${(data.tool_names || []).join("、") || "无"}`);
+        applyAuthState();
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "登录失败", true);
+      } finally {
+        loginBtn.disabled = false;
+      }
+    }
+
+    function logout() {
+      auth = null;
+      sessionStorage.removeItem(STORAGE_KEY);
+      setStatus("已退出。服务端同一用户的会话仍在，下次登录会继续同一段对话。");
+      applyAuthState();
+    }
+
+    async function sendMessage() {
+      const message = inputEl.value.trim();
+      if (!message || !auth || busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      inputEl.value = "";
+      setStatus("");
+      appendMessage("user", message);
+
+      const assistantEl = appendMessage("assistant", "");
+      const textEl = document.createElement("div");
+      const toolsEl = document.createElement("div");
+      toolsEl.className = "tools";
+      assistantEl.appendChild(textEl);
+      assistantEl.appendChild(toolsEl);
+
+      let streamed = "";
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${auth.token}`,
+          },
+          body: JSON.stringify({ message }),
+        });
+        if (!res.ok) {
+          let detail = `请求失败（${res.status}）`;
+          try {
+            const data = await res.json();
+            if (data.error) detail = data.error;
+          } catch { /* ignore */ }
+          throw new Error(detail);
+        }
+        if (!res.body) throw new Error("浏览器不支持流式响应");
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let done = false;
+        let hadError = false;
+
+        const handleEvent = (payload) => {
+          if (!payload || typeof payload !== "object") return;
+          if (payload.type === "delta" && typeof payload.delta === "string") {
+            streamed += payload.delta;
+            textEl.textContent = streamed;
+          } else if (payload.type === "final" && typeof payload.text === "string" && !hadError) {
+            streamed = payload.text;
+            textEl.textContent = streamed;
+          } else if (payload.type === "tool_start" && typeof payload.toolName === "string") {
+            const chip = document.createElement("span");
+            chip.className = "tool-chip";
+            chip.textContent = `工具开始：${payload.toolName}`;
+            toolsEl.appendChild(chip);
+          } else if (payload.type === "tool_end" && typeof payload.toolName === "string") {
+            const chip = document.createElement("span");
+            chip.className = `tool-chip${payload.isError ? " bad" : ""}`;
+            chip.textContent = `工具结束：${payload.toolName}${payload.isError ? "（失败）" : ""}`;
+            toolsEl.appendChild(chip);
+          } else if (payload.type === "error") {
+            hadError = true;
+            const chip = document.createElement("span");
+            chip.className = "tool-chip bad";
+            chip.textContent = payload.message || "出错了";
+            toolsEl.appendChild(chip);
+          } else if (payload.type === "done") {
+            done = true;
+          }
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        };
+
+        while (true) {
+          const { value, done: finished } = await reader.read();
+          if (finished) break;
+          buffer += decoder.decode(value, { stream: true });
+          let sep;
+          while ((sep = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, sep);
+            buffer = buffer.slice(sep + 2);
+            for (const line of block.split("\n")) {
+              if (!line.startsWith("data: ")) continue;
+              try {
+                handleEvent(JSON.parse(line.slice("data: ".length)));
+              } catch { /* 忽略非 JSON 行 */ }
+            }
+          }
+        }
+        if (!done && !streamed) setStatus("响应流意外中断，请重试", true);
+      } catch (error) {
+        const text = error instanceof Error ? error.message : "请求失败";
+        if (!textEl.textContent) assistantEl.classList.add("error");
+        if (!textEl.textContent) textEl.textContent = text;
+        else {
+          const chip = document.createElement("span");
+          chip.className = "tool-chip bad";
+          chip.textContent = text;
+          toolsEl.appendChild(chip);
+        }
+      } finally {
+        busy = false;
+        sendBtn.disabled = Boolean(!auth);
+        inputEl.disabled = !auth;
+        inputEl.focus();
+      }
+    }
+
+    loginBtn.addEventListener("click", login);
+    logoutBtn.addEventListener("click", logout);
+    sendBtn.addEventListener("click", sendMessage);
+    inputEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        void sendMessage();
+      }
+    });
+
+    applyAuthState();
+    loadUsers().catch((error) => setStatus(error instanceof Error ? error.message : "初始化失败", true));
+    if (auth) setStatus(`已恢复登录：${auth.user_name}`);
+  </script>
+</body>
+</html>

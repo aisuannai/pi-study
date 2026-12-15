@@ -115,7 +115,7 @@ export const users: User[] = [
   new User({
     user_name: '张三',
     user_code: 'zhangsan',
-    model_id: 'deepseek-v4.1-flash',
+    model_id: 'hy4-flash',
     model_name: '鲸鱼4',
     provider_id: 'opencode-go',
     user_prompt: '当前用户信息:我是张三，住在河北',
@@ -124,7 +124,7 @@ export const users: User[] = [
   new User({
     user_name: '李四',
     user_code: 'lisi',
-    model_id: 'hy4-flash-free',
+    model_id: 'hy4-flash',
     model_name: '企鹅4',
     provider_id: 'opencode-go',
     user_prompt: '当前用户信息:我是李四，住在山西',
@@ -134,7 +134,7 @@ export const users: User[] = [
   new User({
     user_name: '王五',
     user_code: 'wangwu',
-    model_id: 'hy4-flash-free',
+    model_id: 'hy4-flash',
     model_name: '企鹅4',
     provider_id: 'opencode-go',
     user_prompt: '当前用户信息:王五，住在青岛',
@@ -142,7 +142,11 @@ export const users: User[] = [
   }),
 ]
 
-export async function createUserSpace(user: User, extensions: InlineExtension[] = []) {
+export async function createUserSpace(
+  user: User,
+  extensions: InlineExtension[] = [],
+  options: { continueRecent?: boolean } = {},
+) {
   const workspace = user.workspace // 用户的 cwd
   const agentDir = user.agent_dir  // 用户的 agentDir
   const sessions = user.sessions_dir //用户的会话空间
@@ -177,7 +181,11 @@ export async function createUserSpace(user: User, extensions: InlineExtension[] 
   return { 
             workspace, 
             loader, 
-            //创建user的session空间,create()每次都创建新的会话; continueRecent() 是从最新的一次开始
-            sessionManager: SessionManager.create(workspace, sessions) //SessionManager.continueRecent(workspace, sessions) 
+            // create() 每次都新建会话；continueRecent() 打开该目录最新会话（没有则新建）。
+            // 默认仍走 create()，保持命令行练习行为不变；Web 端传 { continueRecent: true } 以支持重启续聊。
+            sessionManager: options.continueRecent
+              ? SessionManager.continueRecent(workspace, sessions)
+              : SessionManager.create(workspace, sessions)
+         
          };
 }

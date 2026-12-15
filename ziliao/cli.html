@@ -372,6 +372,104 @@
         text-transform: uppercase;
       }
 
+      .read-tag {
+        display: inline-block;
+        margin-inline-end: 0.5rem;
+        padding: 0.08rem 0.55rem;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        line-height: 1.6;
+        vertical-align: 0.15em;
+        white-space: nowrap;
+      }
+
+      .read-tag.must {
+        color: var(--surface);
+        background: var(--brand);
+      }
+
+      .read-tag.optional {
+        color: var(--orange);
+        background: var(--orange-wash);
+        border-color: var(--orange);
+      }
+
+      .read-tag.skip {
+        color: var(--muted);
+        background: var(--surface-2);
+        border-color: var(--line);
+      }
+
+      .reading-guide {
+        margin-block-start: 1.5rem;
+        padding: clamp(1.1rem, 2.5vw, 1.8rem);
+        border: 2px solid var(--brand);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .reading-guide h2 {
+        margin-block-end: 0.5rem;
+        font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+      }
+
+      .reading-guide p {
+        max-inline-size: 78ch;
+      }
+
+      .guide-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-block: 0.85rem 1rem;
+      }
+
+      .guide-chips a {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.32rem 0.7rem;
+        border-radius: 999px;
+        color: var(--surface);
+        background: var(--brand);
+        font-size: 0.85rem;
+        font-weight: 750;
+        text-decoration: none;
+      }
+
+      .guide-chips a:hover {
+        background: var(--brand-dark);
+        text-decoration: underline;
+      }
+
+      .guide-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.9rem;
+        margin-block-end: 0;
+        color: var(--muted);
+        font-size: 0.87rem;
+      }
+
+      .toc-count {
+        display: inline-block;
+        margin-inline-start: 0.25rem;
+        padding: 0.02rem 0.4rem;
+        border-radius: 999px;
+        color: var(--brand-dark);
+        background: var(--brand-wash);
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+
+      .toc-count.none {
+        color: var(--muted);
+        background: var(--surface-2);
+      }
+
       .lede {
         max-inline-size: 75ch;
         color: var(--muted);
@@ -865,12 +963,12 @@
         <p class="toc-title">学习路线</p>
         <nav aria-label="章节导航">
           <ol class="toc">
-            <li><a href="#adv-cli">A · 终端日常使用</a></li>
-            <li><a href="#adv-ext">B · 扩展机制全景</a></li>
-            <li><a href="#adv-session">C · 会话与上下文</a></li>
-            <li><a href="#adv-integrate">D · 集成与 MCP</a></li>
-            <li><a href="#adv-config">E · 配置与模型</a></li>
-            <li><a href="#adv-security">F · 安全与上线</a></li>
+            <li><a href="#adv-cli">A · 终端日常使用 <span class="toc-count none">无必修</span></a></li>
+            <li><a href="#adv-ext">B · 扩展机制全景 <span class="toc-count">必修 7</span></a></li>
+            <li><a href="#adv-session">C · 会话与上下文 <span class="toc-count">必修 2</span></a></li>
+            <li><a href="#adv-integrate">D · 集成与 MCP <span class="toc-count">必修 2</span></a></li>
+            <li><a href="#adv-config">E · 配置与模型 <span class="toc-count none">无必修</span></a></li>
+            <li><a href="#adv-security">F · 安全与上线 <span class="toc-count">必修 1</span></a></li>
             <li><a href="advanced.html">高级篇 · 模式与内部 →</a></li>
             <li><a href="sdk.html">SDK 深入 · 扩展/Skill/MCP →</a></li>
             <li><a href="web.html">实战篇 · 多用户 Web →</a></li>
@@ -902,6 +1000,36 @@
             <span>前置：入门篇 01–09 课</span>
           </div>
         </header>
+
+        <section class="reading-guide" id="reading-guide" aria-labelledby="reading-guide-title">
+          <p class="chapter-kicker">先看这里 · 阅读标记</p>
+          <h2 id="reading-guide-title">按当前目标（用 SDK 做自定义 Agent），先读标了「必修」的 12 小节</h2>
+          <p>
+            每一小节标题前都有标记：<strong>必修</strong> 是直接关系到 SDK 宿主的机制，建议先读；
+            <strong>选读</strong> 是写代码时按需查阅；<strong>可跳过</strong> 主要是 Pi CLI 操作或用到再看的内容。
+            这不是“永远不用学”，而是当前阶段的优先级。
+          </p>
+          <div class="guide-chips" aria-label="必修小节直达链接">
+            <a href="#ext-location">B.1 扩展放在哪里</a>
+            <a href="#ext-event-order">B.4 完整事件顺序</a>
+            <a href="#ext-event-modes">B.5 四种处理模式</a>
+            <a href="#ext-tool-call">B.6 tool_call</a>
+            <a href="#ext-input">B.7 input 改写</a>
+            <a href="#ext-session-events">B.8 会话与资源事件</a>
+            <a href="#ext-rules">B.9 写扩展的规则</a>
+            <a href="#session-continue">C.1 续接与工作目录</a>
+            <a href="#session-compaction">C.3 上下文压缩</a>
+            <a href="#integrate-choose">D.1 先选接口</a>
+            <a href="#integrate-sse-rpc">D.5 SSE 与 RPC 怎么选</a>
+            <a href="#security-threats">F.1 威胁来自哪里</a>
+          </div>
+          <p class="guide-legend">
+            <span><span class="read-tag must">必修</span>先读，机制核心</span>
+            <span><span class="read-tag optional">选读</span>写到时再查</span>
+            <span><span class="read-tag skip">可跳过</span>CLI 操作 / 用到再看</span>
+          </p>
+        </section>
+
         <section class="section" id="adv-cli" aria-labelledby="adv-cli-title">
           <p class="chapter-kicker">进阶篇 A · 日常使用</p>
           <h2 id="adv-cli-title">在终端里用 Pi：不写代码也能干活</h2>
@@ -909,7 +1037,7 @@
             前面的课程是从 SDK 写代码。但 Pi 首先是一个能在终端里读写你本地文件的助手。这一节讲你每天会碰到的界面、命令和选项，以及它们各自的边界。
           </p>
 
-          <h3>A.1 安装与启动</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.1 安装与启动</h3>
           <div class="code-card">
             <div class="code-head"><span>终端：安装并确认版本</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="安装 Pi CLI 的命令" tabindex="0"><code>npm install -g --ignore-scripts @earendil-works/pi-coding-agent
@@ -919,7 +1047,7 @@ pi</code></pre>
           </div>
           <p>需要 Node.js 22.19 或更新版本。<strong>先 <code>cd</code> 到你要工作的目录再启动</strong>：Pi 用这个目录查找文件、读取项目配置，也用它给会话分组。</p>
 
-          <h3>A.2 第一次使用：登录、选模型</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.2 第一次使用：登录、选模型</h3>
           <div class="table-wrap">
             <table>
               <caption>启动后最常用的几个斜杠命令</caption>
@@ -934,7 +1062,7 @@ pi</code></pre>
             </table>
           </div>
 
-          <h3>A.3 给任务：用 <code>@</code> 引用文件</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.3 给任务：用 <code>@</code> 引用文件</h3>
           <p>在编辑框里输入 <code>@</code> 可以搜索文件并加入提示词，<code>Tab</code> 补全路径。Pi 读文件、搜索、执行命令、编辑文件时都会把过程显示出来，但<strong>不会每一步都请求你确认</strong>。</p>
           <div class="code-card">
             <div class="code-head"><span>可以直接在 Pi 里输入的任务示例</span></div>
@@ -942,7 +1070,7 @@ pi</code></pre>
 Compare @previous.csv with @current.csv and summarize the important changes.</code></pre>
           </div>
 
-          <h3>A.4 中途插话：排队、追加、停止</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.4 中途插话：排队、追加、停止</h3>
           <div class="table-wrap">
             <table>
               <caption>Pi 正在工作时，你可以继续输入</caption>
@@ -957,7 +1085,7 @@ Compare @previous.csv with @current.csv and summarize the important changes.</co
           </div>
           <p>Windows Terminal 会占用部分 Alt 组合键，遇到问题见 <code>terminal-setup.md</code> 的替代方案。</p>
 
-          <h3>A.5 在脚本里用 Pi：<code>--print</code> 与 JSON 模式</h3>
+          <h3><span class="read-tag optional">选读</span>A.5 在脚本里用 Pi：<code>--print</code> 与 JSON 模式</h3>
           <div class="code-card">
             <div class="code-head"><span>终端：非交互用法</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="非交互运行 Pi 的命令" tabindex="0"><code>pi --print "Summarize this repository"
@@ -977,7 +1105,7 @@ pi --mode json "Inspect this repository" &gt; events.jsonl</code></pre>
           </div>
           <p>当 stdin 或 stdout 被重定向，而且没有指定 <code>json</code> 或 <code>rpc</code> 时，Pi 会自动进入 print 模式。</p>
 
-          <h3>A.6 会话：继续、恢复、分叉</h3>
+          <h3><span class="read-tag optional">选读</span>A.6 会话：继续、恢复、分叉</h3>
           <p>Pi 会自动保存会话，并按工作目录分组。退出后用下面的方式接着做：</p>
           <div class="table-wrap">
             <table>
@@ -996,7 +1124,7 @@ pi --mode json "Inspect this repository" &gt; events.jsonl</code></pre>
             </table>
           </div>
 
-          <h3>A.7 斜杠命令、提示词模板与技能</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.7 斜杠命令、提示词模板与技能</h3>
           <p>在编辑框输入 <code>/</code> 会列出当前可用的命令。其中有三类是你自己可以添加的，它们解决的问题不同：</p>
           <div class="card-grid">
             <article class="card"><h4>提示词模板</h4><p>把一段常用提示词存成 <code>.md</code> 文件，变成 <code>/命令</code>。只做“复用文字”，没有额外脚本。</p></article>
@@ -1032,7 +1160,7 @@ Read `references/formats.md` before converting a document. Run scripts relative 
             模型是根据描述决定要不要加载技能的。写清“做什么”和“什么时候用”。“帮助处理 PDF”这种描述路由信息太少，模型很可能不会加载它。想强制使用，输入 <code>/skill:pdf-tools</code>。SDK 宿主对技能的发现、过滤与注入，见 <a href="sdk.html#sdk-skill">SDK 深入篇 03</a>。
           </div>
 
-          <h3>A.8 常用命令行选项</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.8 常用命令行选项</h3>
           <div class="table-wrap">
             <table>
               <caption>启动时可以指定的常见选项</caption>
@@ -1052,7 +1180,7 @@ Read `references/formats.md` before converting a document. Run scripts relative 
             默认工具是 <code>read</code>、<code>bash</code>、<code>edit</code>、<code>write</code>。一旦写了 <code>--tools</code>，没列出的内置工具就不会给模型。想保留默认工具又要加一个，用 <code>--tools +名字</code> 而不是重新列全部。
           </div>
 
-          <h3>A.9 安全：先看清楚再放手</h3>
+          <h3><span class="read-tag skip">可跳过</span>A.9 安全：先看清楚再放手</h3>
           <div class="callout danger">
             <strong>Pi 不会在每次工具调用前请求确认。</strong>
             项目里的指令、被读取的文件内容、命令输出，都可能诱导模型做危险操作（提示注入）。项目信任（project trust）只决定是否加载项目级资源，<strong>不是安全边界</strong>。重要或无人值守的任务，应放在容器或虚拟机里运行，只暴露必要的文件和凭据。
@@ -1078,7 +1206,7 @@ Read `references/formats.md` before converting a document. Run scripts relative 
             第 7 课只讲了 <code>tool_call</code> 一个钩子。扩展实际上可以订阅很多事件，并注册工具、命令、快捷键，甚至注册模型供应商。这一节先给你一张完整地图。
           </p>
 
-          <h3>B.1 扩展放在哪里</h3>
+          <h3 id="ext-location"><span class="read-tag must">必修</span>B.1 扩展放在哪里</h3>
           <div class="table-wrap">
             <table>
               <caption>扩展的自动发现位置</caption>
@@ -1097,7 +1225,7 @@ Read `references/formats.md` before converting a document. Run scripts relative 
             它可以执行任意代码，所以只安装你信任的来源。
           </div>
 
-          <h3>B.2 一个完整的最小扩展</h3>
+          <h3><span class="read-tag optional">选读</span>B.2 一个完整的最小扩展</h3>
           <div class="code-card">
             <div class="code-head"><span>~/.pi/agent/extensions/my-extension.ts</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="最小扩展示例" tabindex="0"><code>import { type ExtensionAPI, isToolCallEventType } from "@earendil-works/pi-coding-agent";
@@ -1143,7 +1271,7 @@ export default function (pi: ExtensionAPI) {
           </div>
           <p>这段代码展示了扩展最常用的三件事：订阅事件（<code>pi.on</code>）、注册能力（<code>registerTool</code>、<code>registerCommand</code>），以及通过 <code>ctx.ui</code> 与用户交互。</p>
 
-          <h3>B.3 <code>ExtensionAPI</code> 的主要入口</h3>
+          <h3><span class="read-tag optional">选读</span>B.3 <code>ExtensionAPI</code> 的主要入口</h3>
           <div class="table-wrap">
             <table>
               <caption>扩展工厂函数拿到的 pi 对象能做什么</caption>
@@ -1165,7 +1293,7 @@ export default function (pi: ExtensionAPI) {
             <code>registerTool()</code> 不只在加载时调用，也可以在 <code>session_start</code> 或命令处理函数里调用，新工具会立即出现，不需要 <code>/reload</code>。
           </div>
 
-          <h3>B.4 一次 prompt 的完整事件顺序</h3>
+          <h3 id="ext-event-order"><span class="read-tag must">必修</span>B.4 一次 prompt 的完整事件顺序</h3>
           <p>这是整个扩展机制的核心。下面的顺序来自官方文档的生命周期说明：</p>
           <div class="code-card">
             <div class="code-head"><span>一次用户输入从头到尾经过的事件</span></div>
@@ -1196,7 +1324,7 @@ export default function (pi: ExtensionAPI) {
             它之后 Pi 仍可能自动重试、压缩上下文，或者处理排队的消息。需要“真正空闲”的通知，用 <code>agent_settled</code>。
           </div>
 
-          <h3>B.5 事件的四种处理模式</h3>
+          <h3 id="ext-event-modes"><span class="read-tag must">必修</span>B.5 事件的四种处理模式</h3>
           <p>同一个事件的处理方式取决于它属于哪一类。读文档时先确认这一点：</p>
           <div class="table-wrap">
             <table>
@@ -1212,7 +1340,7 @@ export default function (pi: ExtensionAPI) {
           </div>
           <p>这正是第 7 课的口诀在完整版里的样子：<strong>订阅（<code>subscribe</code>）只用来观察；扩展事件才能按契约影响流程。</strong></p>
 
-          <h3>B.6 <code>tool_call</code>：拦截与改参数</h3>
+          <h3 id="ext-tool-call"><span class="read-tag must">必修</span>B.6 <code>tool_call</code>：拦截与改参数</h3>
           <div class="code-card">
             <div class="code-head"><span>扩展里改写 bash 命令参数并拦截危险命令</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="tool_call 改参数示例" tabindex="0"><code>import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
@@ -1234,7 +1362,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
             另外 <code>terminate: true</code> 只对被 block 的调用生效，而且只有当这一批工具调用的最终结果全部是 terminating 时，Agent 才会提前停止——别把它当成单独生效的急停按钮。
           </div>
 
-          <h3>B.7 <code>input</code>：在模型看到之前改写用户输入</h3>
+          <h3 id="ext-input"><span class="read-tag must">必修</span>B.7 <code>input</code>：在模型看到之前改写用户输入</h3>
           <div class="code-card">
             <div class="code-head"><span>把 “?quick …” 转换成简短回答的请求</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="input 事件示例" tabindex="0"><code>pi.on("input", async (event, ctx) =&gt; {
@@ -1250,7 +1378,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           </div>
           <p><code>input</code> 看到的是用户输入的原始文本，斜杠模板和技能还没有展开。返回值有三种：<code>continue</code> 放行，<code>transform</code> 改写后继续，<code>handled</code> 直接结束、不进入模型。</p>
 
-          <h3>B.8 会话与资源相关的事件</h3>
+          <h3 id="ext-session-events"><span class="read-tag must">必修</span>B.8 会话与资源相关的事件</h3>
           <div class="table-wrap">
             <table>
               <caption>常用的会话、资源事件</caption>
@@ -1270,7 +1398,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
             进程、socket、文件监听、定时器都应该延迟到 <code>session_start</code> 或真正需要它的时候启动，并在 <code>session_shutdown</code> 里关闭。因为工厂函数可能在根本没有会话的情况下运行。
           </div>
 
-          <h3>B.9 写扩展的几条规则</h3>
+          <h3 id="ext-rules"><span class="read-tag must">必修</span>B.9 写扩展的几条规则</h3>
           <ol>
             <li><strong>先判断事件类型。</strong>只想观察，就用通知型事件；要干预，就用门控或转换型事件。</li>
             <li><strong>流式事件（如 <code>message_update</code>）里不要做慢操作。</strong>通知回调应保持轻量，慢的工作放进队列。</li>
@@ -1300,7 +1428,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
             第 8 课讲了“每个用户一个 session”。这里讲另一面：一个会话里可以有多条分支，模型每次只看见当前这一条，而历史太长时，Pi 会把旧内容压缩成摘要。
           </p>
 
-          <h3>C.1 续接与切换</h3>
+          <h3 id="session-continue"><span class="read-tag must">必修</span>C.1 续接与切换</h3>
           <div class="table-wrap">
             <table>
               <caption>不同入口决定会话在哪个工作目录里运行</caption>
@@ -1315,7 +1443,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           <p>每个会话都记录创建时的工作目录，而且之后不会改变。工具、<code>@路径</code>、项目配置都从这个目录解析。如果目录已经不存在（例如项目被改名），交互模式会问你：在当前目录继续、分叉成新会话，或取消。</p>
           <p>用 <code>/name</code> 给会话起名字，用 <code>/session</code> 查看当前会话文件、ID、消息数、Token 用量和费用。</p>
 
-          <h3>C.2 分支：<code>/tree</code>、<code>/fork</code>、<code>/clone</code></h3>
+          <h3><span class="read-tag skip">可跳过</span>C.2 分支：<code>/tree</code>、<code>/fork</code>、<code>/clone</code></h3>
           <p>Pi 把会话存成树。回到较早的位置并不会删除你离开的那条路，只是换了一条分支继续。</p>
           <div class="table-wrap">
             <table>
@@ -1330,7 +1458,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           </div>
           <p>在 <code>/tree</code> 里选中一条用户消息，它的文字会回到编辑框，修改后提交就会形成一条新分支。离开一条分支时，Pi 可以把那条分支总结成一段摘要，附在你进入的分支上，保留有用的结论，却不带上全部消息。</p>
 
-          <h3>C.3 上下文压缩（compaction）</h3>
+          <h3 id="session-compaction"><span class="read-tag must">必修</span>C.3 上下文压缩（compaction）</h3>
           <p>自动压缩的触发条件可以用一行公式概括：</p>
           <div class="code-card">
             <div class="code-head"><span>自动压缩的触发条件（来自官方压缩文档）</span></div>
@@ -1349,7 +1477,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           </div>
           <p>切分点有规则：不会切在工具结果上，因为工具结果必须和它的工具调用放在一起。</p>
 
-          <h3>C.4 手动压缩与设置</h3>
+          <h3><span class="read-tag optional">选读</span>C.4 手动压缩与设置</h3>
           <div class="code-card">
             <div class="code-head"><span>在 Pi 里手动压缩，可附加压缩重点</span></div>
             <pre role="region" aria-label="手动压缩示例" tabindex="0"><code>/compact
@@ -1367,7 +1495,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           </div>
           <p>关掉自动压缩（<code>enabled: false</code>）不会影响手动的 <code>/compact</code>。压缩失败时（例如服务暂时不可用），修好服务后再执行一次 <code>/compact</code> 即可。</p>
 
-          <h3>C.5 扩展可以接管压缩</h3>
+          <h3><span class="read-tag skip">可跳过</span>C.5 扩展可以接管压缩</h3>
           <p>压缩前后都有事件：<code>session_before_compact</code> 可以取消压缩，或者自己提供摘要；压缩完成后是 <code>session_compact</code>，失败则是 <code>session_compact_failed</code>。这给了你在团队场景里定制摘要格式的机会，比如固定保留“已确定的决策”这一栏。</p>
 
           <div class="callout caution">
@@ -1394,7 +1522,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
             第 9 课我们自己用 SSE 把 Agent 推给浏览器。Pi 其实已经提供了几种现成的对外接口，你要先选对方式，再动手。
           </p>
 
-          <h3>D.1 先选接口</h3>
+          <h3 id="integrate-choose"><span class="read-tag must">必修</span>D.1 先选接口</h3>
           <div class="table-wrap">
             <table>
               <caption>几种集成方式的区别（来自官方 RPC 文档）</caption>
@@ -1412,7 +1540,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
             子进程形式只在你需要进程隔离、或者宿主不是 JavaScript 时才值得。
           </div>
 
-          <h3>D.2 JSON 模式：一次运行的事件流</h3>
+          <h3><span class="read-tag optional">选读</span>D.2 JSON 模式：一次运行的事件流</h3>
           <div class="code-card">
             <div class="code-head"><span>终端：输出 JSONL 事件并保存</span></div>
             <pre role="region" aria-label="JSON 模式示例" tabindex="0"><code>pi --mode json "Review this repository" &gt; events.jsonl</code></pre>
@@ -1434,7 +1562,7 @@ pi.on("tool_call", async (event, ctx) =&gt; {
           </div>
           <p>注意 <code>agent_end</code> 与 <code>agent_settled</code> 的区别（进阶 B 已经讲过）：前者只结束一轮低级运行，后者才表示 Pi 不会再自动继续。</p>
 
-          <h3>D.3 RPC 模式：长期运行的子进程</h3>
+          <h3><span class="read-tag optional">选读</span>D.3 RPC 模式：长期运行的子进程</h3>
           <div class="code-card">
             <div class="code-head"><span>终端：启动 RPC 子进程（不落盘）</span></div>
             <pre role="region" aria-label="启动 RPC 模式" tabindex="0"><code>pi --mode rpc --no-session</code></pre>
@@ -1471,7 +1599,7 @@ try {
 }</code></pre>
           </div>
 
-          <h3>D.4 MCP：把外部服务变成工具</h3>
+          <h3><span class="read-tag optional">选读</span>D.4 MCP：把外部服务变成工具</h3>
           <p>MCP（Model Context Protocol）让 Pi 接入别人写好的工具服务器，不用你自己在扩展里重写。它支持本地 stdio 和远程 HTTP 两种方式。在 SDK 会话里接入 MCP 的写法，见 <a href="sdk.html#sdk-mcp">SDK 深入篇 04</a>。</p>
           <div class="code-card">
             <div class="code-head"><span>终端：添加服务器、检查连接、启动 Pi</span></div>
@@ -1509,7 +1637,7 @@ pi</code></pre>
             它的工具拥有和 Pi 相同的权限。只添加你信任的服务器，项目级的 <code>.pi/mcp.json</code> 尤其要先审查。
           </div>
 
-          <h3>D.5 和第 9 课的 SSE 方案怎么选</h3>
+          <h3 id="integrate-sse-rpc"><span class="read-tag must">必修</span>D.5 和第 9 课的 SSE 方案怎么选</h3>
           <div class="table-wrap">
             <table>
               <caption>自己写 SSE 服务与使用 RPC 的取舍</caption>
@@ -1544,7 +1672,7 @@ pi</code></pre>
             大多数“为什么 Pi 行为不一样”的问题，答案都在配置文件里。这一节帮你知道每个文件管什么，以及谁覆盖谁。
           </p>
 
-          <h3>E.1 用户目录与项目目录</h3>
+          <h3><span class="read-tag optional">选读</span>E.1 用户目录与项目目录</h3>
           <div class="table-wrap">
             <table>
               <caption>常用配置文件（节选，完整列表见官方配置文档）</caption>
@@ -1570,7 +1698,7 @@ pi</code></pre>
             <li>修改设置后执行 <code>/reload</code>，或者用 <code>/settings</code> 在界面里改常用项。</li>
           </ul>
 
-          <h3>E.2 常用设置</h3>
+          <h3><span class="read-tag skip">可跳过</span>E.2 常用设置</h3>
           <div class="code-card">
             <div class="code-head"><span>settings.json · 一个典型的个人配置片段</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="settings.json 示例" tabindex="0"><code>{
@@ -1584,11 +1712,11 @@ pi</code></pre>
           </div>
           <p>具体有哪些选项、默认值是多少，以官方的 <code>settings.md</code> 为准。前面讲过的 <code>compaction</code> 就是其中一组。</p>
 
-          <h3>E.3 模型：先 <code>/login</code>，再 <code>/model</code></h3>
+          <h3><span class="read-tag optional">选读</span>E.3 模型：先 <code>/login</code>，再 <code>/model</code></h3>
           <p>对内置支持的服务商，两步就够了：<code>/login</code> 选择服务商并登录，<code>/model</code> 选模型。在 <code>/model</code> 里按 <code>Ctrl+S</code> 可以把它设为新会话的默认模型；<code>Ctrl+P</code> 在已配置的模型之间循环。</p>
           <p>凭据的查找顺序是：命令行 <code>--api-key</code> → <code>auth.json</code> → <code>models.json</code> 里的 <code>apiKey</code> → 服务商的环境变量。CI 之类不想写入凭据的环境，直接用环境变量就行。</p>
 
-          <h3>E.4 接入兼容的本地或私有端点</h3>
+          <h3><span class="read-tag skip">可跳过</span>E.4 接入兼容的本地或私有端点</h3>
           <p>如果服务端实现的是 OpenAI、Anthropic 或 Google 兼容接口，就在 <code>models.json</code> 里声明它：</p>
           <div class="code-card">
             <div class="code-head"><span>~/.pi/agent/models.json · 本地 Ollama 示例</span><button class="copy-button" type="button">复制</button></div>
@@ -1608,7 +1736,7 @@ pi</code></pre>
           </div>
           <p>这里 <code>apiKey</code> 写的是一个占位值，Ollama 会忽略它。真正需要密钥的地方，用 <code>$变量名</code> 或 <code>${变量名}</code> 引用环境变量，第 4 课的 <code>$MY_COMPANY_API_KEY</code> 就是这种写法。<code>!命令</code> 形式则会在请求时运行命令取得密钥，且不缓存。</p>
 
-          <h3>E.5 本地模型：llama.cpp</h3>
+          <h3><span class="read-tag skip">可跳过</span>E.5 本地模型：llama.cpp</h3>
           <p>如果你有 GGUF 格式的本地模型，Pi 可以直接连接 llama.cpp 的路由服务器：路由器发现模型并按需加载，<code>/llama</code> 管理它，<code>/model</code> 选择已加载的模型。具体的服务器启动和模型目录结构，见官方的 <code>llama-cpp.md</code>。</p>
 
           <details class="exercise">
@@ -1631,7 +1759,7 @@ pi</code></pre>
             Pi 默认以你的系统用户身份运行，能读写你能访问的所有文件，并且不会为每次工具调用请求确认。这一节讲清楚边界在哪里，以及怎样把它收紧。
           </p>
 
-          <h3>F.1 威胁来自哪里</h3>
+          <h3 id="security-threats"><span class="read-tag must">必修</span>F.1 威胁来自哪里</h3>
           <ul>
             <li><strong>提示注入：</strong>文件内容、网页、命令输出、项目指令都可能夹带诱导模型执行危险操作的文字。</li>
             <li><strong>模型的错误判断：</strong>它可能删错文件、运行错误的命令，或者把数据发到不该去的地方。</li>
@@ -1642,7 +1770,7 @@ pi</code></pre>
             它们只能帮你发现问题，不能阻止问题发生。真正的边界来自操作系统、容器或虚拟机。
           </div>
 
-          <h3>F.2 项目信任</h3>
+          <h3><span class="read-tag optional">选读</span>F.2 项目信任</h3>
           <p>当一个目录含有 <code>.pi/settings.json</code>、<code>.pi/mcp.json</code>、<code>.pi/extensions</code>、<code>.pi/skills</code>、<code>.pi/prompts</code> 等项目资源时，Pi 会先询问是否信任。信任之后，这些项目资源才会加载，包括项目扩展和项目里的 MCP 服务器。</p>
           <div class="table-wrap">
             <table>
@@ -1658,7 +1786,7 @@ pi</code></pre>
           </div>
           <p>在打印、JSON、RPC 模式下没有交互提示。如果自动化脚本需要加载项目资源，要显式加上 <code>--approve</code>。</p>
 
-          <h3>F.3 选择隔离方式</h3>
+          <h3><span class="read-tag optional">选读</span>F.3 选择隔离方式</h3>
           <div class="table-wrap">
             <table>
               <caption>几种常见的隔离方式（节选）</caption>
@@ -1673,7 +1801,7 @@ pi</code></pre>
           </div>
           <p>隔离的范围取决于你暴露了什么。把整个 <code>~/.pi/agent</code> 挂进容器，等于把凭据和会话都交出去了；读写挂载的工作目录，改动也会直接写回宿主机。</p>
 
-          <h3>F.4 一个最小的 Docker 运行方式</h3>
+          <h3><span class="read-tag optional">选读</span>F.4 一个最小的 Docker 运行方式</h3>
           <div class="code-card">
             <div class="code-head"><span>Dockerfile.pi</span><button class="copy-button" type="button">复制</button></div>
             <pre role="region" aria-label="Dockerfile 示例" tabindex="0"><code>FROM node:24-bookworm-slim
@@ -1697,7 +1825,7 @@ docker run --rm -it \
           </div>
           <p>这里 <code>-v pi-agent-home:/root/.pi/agent</code> 用的是独立的命名卷，而不是宿主机的 <code>~/.pi/agent</code>。进入 Pi 后执行 <code>!pwd</code>，应该看到 <code>/workspace</code>，说明挂载正确。</p>
 
-          <h3>F.5 上线前的检查清单</h3>
+          <h3><span class="read-tag optional">选读</span>F.5 上线前的检查清单</h3>
           <ol>
             <li>Pi 只能访问任务需要的文件和服务。</li>
             <li>凭据用环境变量或短期令牌，不写进仓库、截图或分享的会话。</li>
